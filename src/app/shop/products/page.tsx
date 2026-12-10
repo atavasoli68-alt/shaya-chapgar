@@ -2,14 +2,16 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, ShoppingCart, ArrowRight, SlidersHorizontal, Package, ArrowUpLeft } from 'lucide-react';
+import { Search, ShoppingCart, ArrowRight, SlidersHorizontal, Package, ArrowUpLeft, Eye } from 'lucide-react';
 import { products, categories, money } from '@/lib/catalog';
+import { useCartStore } from '@/store/cartStore';
 
 export default function ProductsPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('featured');
   const [added, setAdded] = useState('');
+  const addItem = useCartStore((state) => state.addItem);
 
   const visibleProducts = useMemo(() => {
     let list = products.filter((p) =>
@@ -22,17 +24,10 @@ export default function ProductsPage() {
   }, [query, category, sort]);
 
   function addToCart(product: (typeof products)[number]) {
-    try {
-      const current = JSON.parse(localStorage.getItem('shaya-cart') || '[]');
-      const found = current.find((item: any) => item.id === product.id);
-      if (found) found.quantity += 1;
-      else current.push({ id: product.id, name: product.name, price: product.price, quantity: 1, unit: product.unit });
-      localStorage.setItem('shaya-cart', JSON.stringify(current));
-      setAdded(product.id);
-      window.setTimeout(() => setAdded(''), 1600);
-    } catch {
-      setAdded('');
-    }
+    if (!product.price) return;
+    addItem({ productId: product.id, name: product.name, price: product.price });
+    setAdded(product.id);
+    window.setTimeout(() => setAdded(''), 1600);
   }
 
   return (
@@ -80,30 +75,33 @@ export default function ProductsPage() {
             </button>
           ))}
         </div>
-
         <div className="mb-5 flex items-center justify-between">
           <p className="text-sm text-slate-400">{visibleProducts.length} محصول</p>
           <Link href="/forms/consultation" className="flex items-center gap-2 text-xs text-orange-400 hover:text-orange-300">استعلام و مشاوره خرید <ArrowUpLeft size={15}/></Link>
         </div>
-
         {visibleProducts.length ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {visibleProducts.map(product => (
               <article key={product.id} className="group flex flex-col rounded-2xl border border-white/10 bg-gradient-to-br from-[#142238] to-[#0d1726] p-5 transition hover:-translate-y-1 hover:border-sky-400/40">
-                <div className="mb-5 flex h-36 items-center justify-center rounded-xl border border-white/5 bg-[#091321]">
+                <Link href={`/shop/products/${product.id}`} className="mb-5 flex h-36 items-center justify-center rounded-xl border border-white/5 bg-[#091321]" aria-label={`مشاهده ${product.name}`}>
                   <Package size={48} strokeWidth={1.2} className="text-sky-400/70 transition group-hover:scale-110 group-hover:text-sky-300"/>
-                </div>
+                </Link>
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="rounded-md bg-sky-400/10 px-2 py-1 text-[10px] text-sky-300">{categories.find(c => c.id === product.category)?.name || 'محصول'}</span>
                   {product.badge && <span className="text-[10px] text-orange-300">{product.badge}</span>}
                 </div>
-                <h2 className="text-sm font-bold leading-7">{product.name}</h2>
+                <Link href={`/shop/products/${product.id}`} className="text-sm font-bold leading-7 hover:text-sky-300">{product.name}</Link>
                 <p className="mt-2 min-h-12 text-xs leading-6 text-slate-400">{product.description}</p>
                 <div className="mt-4 flex items-end justify-between gap-2 border-t border-white/10 pt-4">
                   <div><small className="block text-[10px] text-slate-500">{product.unit}</small><b className="mt-1 block text-sm text-orange-300">{money(product.price)}</b></div>
-                  <button onClick={() => addToCart(product)} className="rounded-lg bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-300 transition hover:bg-sky-500 hover:text-slate-950">{added === product.id ? 'اضافه شد ✓' : 'افزودن به سبد'}</button>
+                  {product.price > 0 ? (
+                    <button onClick={() => addToCart(product)} className="rounded-lg bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-300 transition hover:bg-sky-500 hover:text-slate-950">{added === product.id ? 'اضافه شد ✓' : 'افزودن به سبد'}</button>
+                  ) : (
+                    <Link href="/forms/consultation" className="rounded-lg bg-orange-400/15 px-3 py-2 text-xs font-bold text-orange-300 hover:bg-orange-400 hover:text-slate-950">استعلام قیمت</Link>
+                  )}
                 </div>
                 <small className="mt-3 text-[10px] text-slate-600">کد کالا: {product.sku}</small>
+                <Link href={`/shop/products/${product.id}`} className="mt-3 flex items-center gap-1 text-xs text-sky-400"><Eye size={14}/> جزئیات محصول</Link>
               </article>
             ))}
           </div>
@@ -116,7 +114,6 @@ export default function ProductsPage() {
           </div>
         )}
       </section>
-
       <footer className="border-t border-white/10 bg-[#070c15]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-7 text-xs text-slate-500">
           <span>© شایا چاپگر آریا</span>
