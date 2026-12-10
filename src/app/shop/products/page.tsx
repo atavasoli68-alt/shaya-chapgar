@@ -1,27 +1,27 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Search, ShoppingCart, ArrowRight, SlidersHorizontal, Package, ArrowUpLeft, Eye } from 'lucide-react';
-import { products, categories, money } from '@/lib/catalog';
+import { products, categories, money, type Product } from '@/lib/catalog';
 import { useCartStore } from '@/store/cartStore';
 
 export default function ProductsPage() {
-  const [query, setQuery] = useState('');
+  const [productList, setProductList] = useState<Product[]>(products);\n  const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('featured');
   const [added, setAdded] = useState('');
-  const addItem = useCartStore((state) => state.addItem);
+  const addItem = useCartStore((state) => state.addItem);\n\n  useEffect(() => {\n    fetch('/api/products', { cache: 'no-store' })\n      .then(response => response.ok ? response.json() : Promise.reject())\n      .then(data => {\n        if (Array.isArray(data?.products)) {\n          setProductList(data.products.map((p: any) => ({\n            id: p.id, name: p.name, category: p.category_id || 'all',\n            price: Number(p.price) || 0, unit: Number(p.price) > 0 ? 'تومان' : 'استعلام قیمت',\n            description: p.description || '', sku: p.sku || '',\n          })));\n        }\n      })\n      .catch(() => undefined);\n  }, []);
 
   const visibleProducts = useMemo(() => {
-    let list = products.filter((p) =>
+    let list = productList.filter((p) =>
       (category === 'all' || p.category === category) &&
       (p.name + ' ' + p.description + ' ' + p.sku).toLowerCase().includes(query.trim().toLowerCase())
     );
     if (sort === 'low') list = [...list].sort((a, b) => (a.price || Infinity) - (b.price || Infinity));
     if (sort === 'high') list = [...list].sort((a, b) => b.price - a.price);
     return list;
-  }, [query, category, sort]);
+  }, [productList, query, category, sort]);
 
   function addToCart(product: (typeof products)[number]) {
     if (!product.price) return;
