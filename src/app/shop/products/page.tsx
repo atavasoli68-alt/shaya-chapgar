@@ -6,8 +6,11 @@ import { Search, ShoppingCart, ArrowRight, SlidersHorizontal, Package, ArrowUpLe
 import { products, categories, money, type Product } from '@/lib/catalog';
 import { useCartStore } from '@/store/cartStore';
 
+type Category = { id: string; name: string };
+
 export default function ProductsPage() {
   const [productList, setProductList] = useState<Product[]>(products);
+  const [categoryList, setCategoryList] = useState<Category[]>(categories);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('featured');
@@ -15,18 +18,29 @@ export default function ProductsPage() {
   const addItem = useCartStore((state) => state.addItem);
 
   useEffect(() => {
-    fetch('/api/products', { cache: 'no-store' })
-      .then(response => response.ok ? response.json() : Promise.reject())
-      .then(data => {
-        if (Array.isArray(data?.products)) {
-          setProductList(data.products.map((p: any) => ({
-            id: p.id, name: p.name, category: p.category_id || 'all',
-            price: Number(p.price) || 0, unit: Number(p.price) > 0 ? 'تومان' : 'استعلام قیمت',
-            description: p.description || '', sku: p.sku || '',
-          })));
-        }
-      })
-      .catch(() => undefined);
+    let active = true;
+    Promise.all([
+      fetch('/api/categories', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()),
+      fetch('/api/products', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()),
+    ]).then(([categoryData, productData]) => {
+      if (!active) return;
+      if (Array.isArray(categoryData)) {
+        setCategoryList([{ id: 'all', name: 'همه محصولات' }, ...categoryData.map((c: any) => ({ id: String(c.id), name: String(c.name) }))]);
+      }
+      if (Array.isArray(productData?.products)) {
+        setProductList(productData.products.map((p: any) => ({
+          id: String(p.id),
+          name: String(p.name || ''),
+          category: String(p.category_id || p.categoryId || ''),
+          price: Number(p.price) || 0,
+          unit: Number(p.price) > 0 ? 'تومان' : 'استعلام قیمت',
+          description: String(p.description || ''),
+          sku: String(p.sku || ''),
+          badge: p.is_featured ? 'پیشنهاد ویژه' : undefined,
+        })));
+      }
+    }).catch(() => undefined);
+    return () => { active = false; };
   }, []);
 
   const visibleProducts = useMemo(() => {
@@ -39,7 +53,7 @@ export default function ProductsPage() {
     return list;
   }, [productList, query, category, sort]);
 
-  function addToCart(product: (typeof products)[number]) {
+  function addToCart(product: Product) {
     if (!product.price) return;
     addItem({ productId: product.id, name: product.name, price: product.price });
     setAdded(product.id);
@@ -85,7 +99,7 @@ export default function ProductsPage() {
 
       <section className="mx-auto max-w-7xl px-5 py-10">
         <div className="mb-7 flex flex-wrap gap-2">
-          {categories.map(item => (
+          {categoryList.map(item => (
             <button key={item.id} onClick={() => setCategory(item.id)} className={`rounded-full border px-4 py-2 text-xs transition ${category === item.id ? 'border-sky-400 bg-sky-400/15 text-sky-300' : 'border-white/10 bg-white/[.03] text-slate-400 hover:border-white/30'}`}>
               {item.name}
             </button>
@@ -103,7 +117,7 @@ export default function ProductsPage() {
                   <Package size={48} strokeWidth={1.2} className="text-sky-400/70 transition group-hover:scale-110 group-hover:text-sky-300"/>
                 </Link>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="rounded-md bg-sky-400/10 px-2 py-1 text-[10px] text-sky-300">{categories.find(c => c.id === product.category)?.name || 'محصول'}</span>
+                  <span className="rounded-md bg-sky-400/10 px-2 py-1 text-[10px] text-sky-300">{categoryList.find(c => c.id === product.category)?.name || 'محصول'}</span>
                   {product.badge && <span className="text-[10px] text-orange-300">{product.badge}</span>}
                 </div>
                 <Link href={`/shop/products/${product.id}`} className="text-sm font-bold leading-7 hover:text-sky-300">{product.name}</Link>
