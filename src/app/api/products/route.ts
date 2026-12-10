@@ -1,45 +1,20 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { productService } from '@/modules/products/product.service';
-import { withAdmin } from '@/middleware/auth';
-import { withErrorHandler } from '@/lib/errors';
-import { PAGINATION } from '@/config';
+import { NextResponse } from 'next/server';
 
-/**
- * GET /api/products
- * لیست محصولات با فیلتر، جستجو و صفحه‌بندی
- */
-export const GET = withErrorHandler(async (req: NextRequest) => {
-  const { searchParams } = new URL(req.url);
+export const runtime = 'nodejs';
 
-  const result = await productService.getProductList(
-    {
-      search: searchParams.get('search') || undefined,
-      category: searchParams.get('category') || undefined,
-      featured: searchParams.get('featured') === 'true',
-      brand: searchParams.get('brand') || undefined,
-      minPrice: searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : undefined,
-      maxPrice: searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : undefined,
-      inStock: searchParams.get('inStock') === 'true',
-    },
-    {
-      page: Number(searchParams.get('page')) || PAGINATION.defaultPage,
-      limit: Math.min(Number(searchParams.get('limit')) || PAGINATION.defaultLimit, PAGINATION.maxLimit),
-      sortBy: searchParams.get('sortBy') || 'createdAt',
-      sortOrder: (searchParams.get('sortOrder') as 'asc' | 'desc') || 'desc',
-    }
-  );
-
-  return NextResponse.json(result);
-});
-
-/**
- * POST /api/products
- * ایجاد محصول جدید — فقط ادمین
- */
-export const POST = withAdmin(
-  withErrorHandler(async (req: NextRequest) => {
-    const body = await req.json();
-    const product = await productService.createProduct(body);
-    return NextResponse.json(product, { status: 201 });
-  }) as any
-);
+export async function GET() {
+  try {
+    const url = process.env.SUPABASE_URL;
+    const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) return NextResponse.json({ error: 'Database is not configured' }, { status: 503 });
+    const response = await fetch(`${url}/rest/v1/products?select=id,name,slug,description,price,sku,stock,images,category_id,brand,is_featured&is_active=eq.true&order=is_featured.desc,name.asc`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      cache: 'no-store',
+    });
+    if (!response.ok) return NextResponse.json({ error: 'Could not load products' }, { status: 503 });
+    const products = await response.json();
+    return NextResponse.json({ products });
+  } catch {
+    return NextResponse.json({ error: 'Could not load products' }, { status: 500 });
+  }
+}
