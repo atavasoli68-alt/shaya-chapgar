@@ -11,6 +11,7 @@ function headers() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!isSameOrigin(req)) return NextResponse.json({ error: 'درخواست نامعتبر است.' }, { status: 403 });
   try {
     const body = await req.json();
     const customerName = String(body.customerName ?? '').trim();
