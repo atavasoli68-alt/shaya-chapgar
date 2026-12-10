@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 function headers() {
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!key || !process.env.SUPABASE_URL) throw new Error('Database is not configured');
-  return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=representation' };
+  return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' };
 }
 
 export async function POST(req: NextRequest) {
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'اطلاعات سفارش کامل یا معتبر نیست.' }, { status: 400 });
     }
     const ids = [...new Set(incoming.map((item: any) => String(item.productId ?? '')).filter(Boolean))];
-    if (!ids.length || ids.length !== incoming.length) return NextResponse.json({ error: 'فهرست محصولات معتبر نیست.' }, { status: 400 });
+    if (!ids.length || ids.length !== incoming.length || ids.some(id => !/^[a-zA-Z0-9_-]{1,100}$/.test(id))) return NextResponse.json({ error: 'فهرست محصولات معتبر نیست.' }, { status: 400 });
 
     const url = process.env.SUPABASE_URL!;
     const params = new URLSearchParams({ select: 'id,name,price,is_active', id: `in.(${ids.join(',')})`, is_active: 'eq.true' });
