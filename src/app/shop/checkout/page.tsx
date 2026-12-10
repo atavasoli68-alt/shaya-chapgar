@@ -116,9 +116,9 @@ export default function CheckoutPage() {
                         className="input-field" placeholder="نام کامل" required />
                     </div>
                     <div>
-                      <label className="block text-sm text-gray-600 mb-1.5">ایمیل <span className="text-red-500">*</span></label>
+                      <label className="block text-sm text-gray-600 mb-1.5">ایمیل (اختیاری)</label>
                       <input name="customerEmail" type="email" value={form.customerEmail} onChange={handleChange}
-                        className="input-field" placeholder="example@email.com" required />
+                        className="input-field" placeholder="example@email.com" />
                     </div>
                     <div>
                       <label className="block text-sm text-gray-600 mb-1.5">شماره موبایل <span className="text-red-500">*</span></label>
