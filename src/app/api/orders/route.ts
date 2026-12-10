@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
         incoming.length < 1 || incoming.length > 50) {
       return NextResponse.json({ error: 'اطلاعات سفارش کامل یا معتبر نیست.' }, { status: 400 });
     }
-    const ids = [...new Set(incoming.map((item: any) => String(item.productId ?? '')).filter(Boolean))];
+    const ids: string[] = Array.from(new Set<string>(incoming.map((item: any): string => String(item.productId ?? '')).filter((id: string) => Boolean(id))));
     if (!ids.length || ids.length !== incoming.length || ids.some(id => !/^[a-zA-Z0-9_-]{1,100}$/.test(id))) return NextResponse.json({ error: 'فهرست محصولات معتبر نیست.' }, { status: 400 });
 
     const url = process.env.SUPABASE_URL!;
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       const product = products.find(p => p.id === String(item.productId));
       const quantity = Number(item.quantity);
       const price = Number(product?.price);
-      if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 100 || !Number.isFinite(price) || price <= 0) return null;
+      if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 100 || !Number.isFinite(price) || price < 0) return null;
       return { productId: product.id, productName: product.name, quantity, price };
     });
     if (items.some(item => item === null)) return NextResponse.json({ error: 'قیمت یک یا چند کالا هنوز تأیید نشده است؛ لطفاً استعلام قیمت ثبت کنید.' }, { status: 409 });
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         order_number: orderNumber, customer_name: customerName,
         customer_email: customerEmail || null, customer_phone: customerPhone,
-        address: address || null, city: city || null, notes: notes || null,
+        address: address || null, city: city || null, notes: [notes, validItems.some(item => item.price === 0) ? 'درخواست استعلام قیمت؛ سفارش تا تأیید قیمت قطعی نیست.' : ''].filter(Boolean).join('\n') || null,
         items: validItems, total_amount: totalAmount, status: 'pending',
       }),
     });
