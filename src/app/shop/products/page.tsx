@@ -7,11 +7,27 @@ import { products, categories, money, type Product } from '@/lib/catalog';
 import { useCartStore } from '@/store/cartStore';
 
 export default function ProductsPage() {
-  const [productList, setProductList] = useState<Product[]>(products);\n  const [query, setQuery] = useState('');
+  const [productList, setProductList] = useState<Product[]>(products);
+  const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('featured');
   const [added, setAdded] = useState('');
-  const addItem = useCartStore((state) => state.addItem);\n\n  useEffect(() => {\n    fetch('/api/products', { cache: 'no-store' })\n      .then(response => response.ok ? response.json() : Promise.reject())\n      .then(data => {\n        if (Array.isArray(data?.products)) {\n          setProductList(data.products.map((p: any) => ({\n            id: p.id, name: p.name, category: p.category_id || 'all',\n            price: Number(p.price) || 0, unit: Number(p.price) > 0 ? 'تومان' : 'استعلام قیمت',\n            description: p.description || '', sku: p.sku || '',\n          })));\n        }\n      })\n      .catch(() => undefined);\n  }, []);
+  const addItem = useCartStore((state) => state.addItem);
+
+  useEffect(() => {
+    fetch('/api/products', { cache: 'no-store' })
+      .then(response => response.ok ? response.json() : Promise.reject())
+      .then(data => {
+        if (Array.isArray(data?.products)) {
+          setProductList(data.products.map((p: any) => ({
+            id: p.id, name: p.name, category: p.category_id || 'all',
+            price: Number(p.price) || 0, unit: Number(p.price) > 0 ? 'تومان' : 'استعلام قیمت',
+            description: p.description || '', sku: p.sku || '',
+          })));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
 
   const visibleProducts = useMemo(() => {
     let list = productList.filter((p) =>
