@@ -30,10 +30,11 @@ export default function AdminOrders() {
   };
 
   const updateStatus = async (orderId: string, status: string) => {
-    // Update in local state (in production this would call an API endpoint)
+    const res = await fetch('/api/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: orderId, status }) });
+    if (!res.ok) { toast.error('بروزرسانی وضعیت سفارش انجام نشد'); return; }
     setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status } : o));
     if (viewOrder?.id === orderId) setViewOrder((o: any) => ({ ...o, status }));
-    toast.success('وضعیت سفارش بروز شد');
+    toast.success('وضعیت سفارش ذخیره شد');
   };
 
   const filtered = orders.filter(o => {
