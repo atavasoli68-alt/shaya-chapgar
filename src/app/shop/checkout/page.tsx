@@ -26,7 +26,7 @@ export default function CheckoutPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.customerName || !form.customerEmail || !form.customerPhone) {
+    if (!form.customerName || !form.customerPhone) {
       toast.error('لطفاً فیلدهای ضروری را پر کنید');
       return;
     }
@@ -76,7 +76,7 @@ export default function CheckoutPage() {
               {orderNumber}
             </div>
             <p className="text-gray-500 text-sm leading-6 mb-8">
-              سفارش شما با موفقیت ثبت شد. کارشناسان ما به زودی با شما تماس خواهند گرفت.
+              درخواست شما ثبت شد. قیمت و موجودی کالا توسط کارشناسان بررسی و برای شما اعلام می‌شود.
             </p>
             <button onClick={() => router.push('/')} className="btn-primary w-full">
               بازگشت به صفحه اصلی
@@ -98,7 +98,7 @@ export default function CheckoutPage() {
       <Header />
       <main className="min-h-screen bg-gray-50">
         <div className="max-w-5xl mx-auto px-4 py-10">
-          <h1 className="text-2xl font-bold text-navy-800 mb-8">تکمیل سفارش</h1>
+          <h1 className="text-2xl font-bold text-navy-800 mb-8">ثبت درخواست سفارش</h1>
 
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -155,20 +155,20 @@ export default function CheckoutPage() {
                 {/* Payment */}
                 <div className="bg-white rounded-2xl shadow-card p-6">
                   <h2 className="font-bold text-gray-800 mb-5 flex items-center gap-2">
-                    <CreditCard size={18} className="text-navy-600" /> روش پرداخت
+                    <CreditCard size={18} className="text-navy-600" /> ثبت درخواست استعلام قیمت
                   </h2>
                   <label className="flex items-center gap-3 p-4 border-2 border-navy-600 rounded-xl bg-navy-50 cursor-pointer">
                     <input type="radio" defaultChecked name="payment" className="accent-navy-700" />
                     <div>
-                      <div className="font-medium text-navy-800">پرداخت در محل تحویل</div>
-                      <div className="text-sm text-gray-500">پرداخت نقدی یا کارتی هنگام تحویل کالا</div>
+                      <div className="font-medium text-navy-800">تماس کارشناس برای تأیید سفارش</div>
+                      <div className="text-sm text-gray-500">قیمت و موجودی کالا پس از بررسی به شما اعلام می‌شود.</div>
                     </div>
                   </label>
                   <label className="flex items-center gap-3 p-4 border border-gray-200 rounded-xl mt-3 cursor-pointer opacity-60">
                     <input type="radio" name="payment" disabled className="accent-navy-700" />
                     <div>
                       <div className="font-medium text-gray-600">پرداخت آنلاین</div>
-                      <div className="text-sm text-gray-400">به زودی فعال می‌شود</div>
+                      <div className="text-sm text-gray-400">پرداخت پس از تأیید قیمت و نهایی‌شدن سفارش فعال خواهد شد.</div>
                     </div>
                   </label>
                 </div>
