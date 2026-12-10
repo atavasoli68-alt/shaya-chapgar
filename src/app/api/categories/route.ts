@@ -3,11 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { getAdminContext, isSameOrigin } from '@/lib/supabase-admin';
 export const runtime='nodejs';
 const map=(c:any)=>({...c,parentId:c.parent_id,sortOrder:c.sort_order,isActive:c.is_active,createdAt:c.created_at});
-export async function GET(){
+export async function GET(req:NextRequest){
   try{
     const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_PUBLISHABLE_KEY;
     if(!url||!key)return NextResponse.json({error:'Database is not configured'},{status:503});
-    const r=await fetch(`${url}/rest/v1/categories?select=*&order=sort_order.asc,name.asc`,{headers:{apikey:key,Authorization:`Bearer ${key}`},cache:'no-store'});
+    const adminView=req.nextUrl.searchParams.get('admin')==='1';
+    const admin=adminView?await getAdminContext():null;
+    if(adminView&&!admin)return NextResponse.json({error:'دسترسی مدیر لازم است.'},{status:401});
+    const r=await fetch(`${url}/rest/v1/categories?select=*${adminView?'':'&is_active=eq.true'}&order=sort_order.asc,name.asc`,{headers:{apikey:key,Authorization:admin?.token?`Bearer ${admin.token}`:`Bearer ${key}`},cache:'no-store'});
     if(!r.ok)return NextResponse.json({error:'Could not load categories'},{status:503});
     return NextResponse.json((await r.json()).map(map));
   }catch{return NextResponse.json({error:'خطا در دریافت دسته‌بندی‌ها.'},{status:500});}
