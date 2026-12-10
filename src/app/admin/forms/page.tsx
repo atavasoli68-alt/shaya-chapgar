@@ -128,7 +128,7 @@ export default function AdminForms() {
               ))}
             </div>
             <div className="p-6 border-t border-gray-100 flex gap-3">
-              <button onClick={() => { setSubmissions(prev => prev.map(s => s.id === viewItem.id ? { ...s, status: 'replied' } : s)); setViewItem(null); }}
+              <button onClick={async () => { const res = await fetch('/api/forms', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: viewItem.id, status: 'replied' }) }); if (res.ok) { setSubmissions(prev => prev.map(s => s.id === viewItem.id ? { ...s, status: 'replied' } : s)); setViewItem(null); } }}
                 className="btn-primary flex-1 flex items-center justify-center gap-2 text-sm">
                 <Check size={16} />
                 علامت‌گذاری به عنوان پاسخ‌داده‌شده
