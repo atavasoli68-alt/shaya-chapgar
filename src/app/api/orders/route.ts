@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
+import { getAdminContext, isSameOrigin } from '@/lib/supabase-admin';
 
 export const runtime = 'nodejs';
 
@@ -62,4 +63,29 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'خطای داخلی در ثبت سفارش.' }, { status: 500 });
   }
+}
+
+function mapOrder(o:any){return {...o,orderNumber:o.order_number,customerName:o.customer_name,customerEmail:o.customer_email,customerPhone:o.customer_phone,totalAmount:Number(o.total_amount),createdAt:o.created_at};}
+
+export async function GET(){
+  const a=await getAdminContext();if(!a)return NextResponse.json({error:'دسترسی مدیر لازم است.'},{status:401});
+  try{
+    const r=await fetch(`${a.url}/rest/v1/store_orders?select=*&order=created_at.desc&limit=300`,{headers:{apikey:a.key,Authorization:`Bearer ${a.token}`},cache:'no-store'});
+    if(!r.ok)return NextResponse.json({error:'دریافت سفارش‌ها انجام نشد.'},{status:503});
+    return NextResponse.json((await r.json()).map(mapOrder));
+  }catch{return NextResponse.json({error:'خطا در دریافت سفارش‌ها.'},{status:500});}
+}
+
+export async function PATCH(req:NextRequest){
+  if(!isSameOrigin(req))return NextResponse.json({error:'درخواست نامعتبر است.'},{status:403});
+  const a=await getAdminContext();if(!a)return NextResponse.json({error:'دسترسی مدیر لازم است.'},{status:401});
+  try{
+    const {id,status}=await req.json();
+    const allowed=['pending','confirmed','processing','shipped','delivered','completed','cancelled'];
+    if(typeof id!=='string'||!allowed.includes(status))return NextResponse.json({error:'وضعیت سفارش معتبر نیست.'},{status:400});
+    const r=await fetch(`${a.url}/rest/v1/store_orders?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',headers:{apikey:a.key,Authorization:`Bearer ${a.token}`,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({status,updated_at:new Date().toISOString()}),cache:'no-store'});
+    if(!r.ok)return NextResponse.json({error:'بروزرسانی سفارش انجام نشد.'},{status:400});
+    const rows=await r.json();if(!rows.length)return NextResponse.json({error:'سفارش پیدا نشد.'},{status:404});
+    return NextResponse.json(mapOrder(rows[0]));
+  }catch{return NextResponse.json({error:'خطا در بروزرسانی سفارش.'},{status:500});}
 }
