@@ -5,6 +5,7 @@ export const runtime = 'nodejs';
 const allowedTypes = new Set(['consultation', 'contact', 'quote', 'support']);
 
 export async function POST(req: NextRequest) {
+  if (!isSameOrigin(req)) return NextResponse.json({ error: 'درخواست نامعتبر است.' }, { status: 403 });
   try {
     const { formType, data } = await req.json();
     if (typeof formType !== 'string' || !allowedTypes.has(formType) || !data || typeof data !== 'object' || Array.isArray(data)) {
