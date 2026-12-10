@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard, Package, Tag, ShoppingBag, Users,
-  Settings, FileText, Menu, X, LogOut, ChevronLeft,
+  LayoutDashboard, Package, Tag, ShoppingBag,
+  FileText, Menu, X, LogOut, ChevronLeft,
   Bell, Store
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -15,11 +15,7 @@ const navItems = [
   { href: '/admin/products', label: 'محصولات', icon: Package },
   { href: '/admin/categories', label: 'دسته‌بندی‌ها', icon: Tag },
   { href: '/admin/orders', label: 'سفارش‌ها', icon: ShoppingBag },
-  { href: '/admin/blog', label: 'مقالات', icon: FileText },
   { href: '/admin/forms', label: 'فرم‌های ثبت شده', icon: FileText },
-  { href: '/admin/users', label: 'کاربران', icon: Users },
-  { href: '/admin/blog', label: 'وبلاگ', icon: FileText },
-  { href: '/admin/settings', label: 'تنظیمات', icon: Settings },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -39,10 +35,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => window.removeEventListener('resize', check);
   }, []);
 
+  useEffect(() => {
+    fetch('/api/admin/session', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => { if (data.authenticated) setAuthChecked(true); else router.replace('/auth/login'); })
+      .catch(() => router.replace('/auth/login'));
+  }, [router]);
+
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/auth/login');
+    await fetch('/api/admin/session', { method: 'POST' });
+    router.replace('/auth/login');
   };
+
+  if (!authChecked) return <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">در حال بررسی دسترسی مدیر...</div>;
 
   return (
     <div className="min-h-screen bg-gray-50 flex" dir="rtl">
