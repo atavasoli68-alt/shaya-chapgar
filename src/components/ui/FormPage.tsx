@@ -59,7 +59,6 @@ export default function FormPage({ formType, title, description, icon, fields, a
         <h3 className="text-xl font-bold text-gray-800 mb-2">درخواست شما ثبت شد!</h3>
         <p className="text-gray-500 leading-7">
           کارشناسان ما در اسرع وقت با شما تماس خواهند گرفت.
-          <br />شماره تماس: ۰۲۱-۸۸۱۲۳۴۵۶
         </p>
       </div>
     );
