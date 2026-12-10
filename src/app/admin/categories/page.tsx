@@ -15,7 +15,7 @@ export default function AdminCategories() {
   useEffect(() => { load(); }, []);
 
   const load = async () => {
-    const res = await fetch('/api/categories');
+    const res = await fetch('/api/categories?admin=1');
     const data = await res.json();
     setCategories(data);
     setLoading(false);
