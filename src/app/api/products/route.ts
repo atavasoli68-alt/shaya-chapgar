@@ -8,11 +8,15 @@ function mapProduct(p: any) {
   return { ...p, categoryId: p.category_id, comparePrice: p.compare_price, isActive: p.is_active, isFeatured: p.is_featured, createdAt: p.created_at, updatedAt: p.updated_at };
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_PUBLISHABLE_KEY;
     if (!url || !key) return NextResponse.json({ error: 'Database is not configured' }, { status: 503 });
-    const response = await fetch(`${url}/rest/v1/products?select=id,name,slug,description,price,compare_price,sku,stock,images,category_id,brand,is_active,is_featured,created_at,updated_at&is_active=eq.true&order=is_featured.desc,name.asc`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, cache: 'no-store' });
+    const adminView = req.nextUrl.searchParams.get('admin') === '1';
+    const admin = adminView ? await getAdminContext() : null;
+    if (adminView && !admin) return NextResponse.json({ error: 'دسترسی مدیر لازم است.' }, { status: 401 });
+    const filter = adminView ? '' : '&is_active=eq.true';
+    const response = await fetch(`${url}/rest/v1/products?select=id,name,slug,description,price,compare_price,sku,stock,images,category_id,brand,is_active,is_featured,created_at,updated_at${filter}&order=is_featured.desc,name.asc`, { headers: { apikey: key, Authorization: admin?.token ? `Bearer ${admin.token}` : `Bearer ${key}` }, cache: 'no-store' });
     if (!response.ok) return NextResponse.json({ error: 'Could not load products' }, { status: 503 });
     const products = (await response.json()).map(mapProduct);
     return NextResponse.json({ products });
