@@ -53,7 +53,7 @@ export default function Header() {
           <div className="flex items-center gap-6">
             <span className="flex items-center gap-1.5">
               <Phone size={12} />
-              ۰۲۱-۸۸۱۲۳۴۵۶
+              پاسخ‌گویی و مشاوره خرید
             </span>
             <span>شنبه تا چهارشنبه ۸ تا ۱۷</span>
           </div>
@@ -182,10 +182,10 @@ export default function Header() {
                   {link.label}
                 </Link>
               ))}
-              <div className="pt-3 border-t border-gray-100 flex items-center gap-4 text-sm text-gray-600">
+              <Link href="/forms/consultation" onClick={() => setMobileOpen(false)} className="pt-3 border-t border-gray-100 flex items-center gap-4 text-sm text-gray-600">
                 <Phone size={14} />
-                <span>۰۲۱-۸۸۱۲۳۴۵۶</span>
-              </div>
+                <span>درخواست تماس و مشاوره</span>
+              </Link>
             </div>
           </div>
         )}
