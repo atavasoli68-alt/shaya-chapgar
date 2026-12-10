@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     const products = await productResponse.json() as Array<{id:string;name:string;price:number}>;
     if (products.length !== ids.length) return NextResponse.json({ error: 'یک یا چند محصول دیگر در دسترس نیست.' }, { status: 400 });
 
-    const items = incoming.map((item: any) => {
+    const items: Array<{productId:string;productName:string;quantity:number;price:number} | null> = incoming.map((item: any) => {
       const product = products.find(p => p.id === String(item.productId));
       const quantity = Number(item.quantity);
       const price = Number(product?.price);
