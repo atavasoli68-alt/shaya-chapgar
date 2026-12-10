@@ -1,217 +1,128 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import Header from '@/components/layout/Header';
-import Footer from '@/components/layout/Footer';
-import ProductCard from '@/components/shop/ProductCard';
-import ChatWidget from '@/components/ui/ChatWidget';
-import { Search, Filter, ChevronDown, X } from 'lucide-react';
-
-function ProductsContent() {
-  const searchParams = useSearchParams();
-  const [products, setProducts] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState(searchParams.get('search') || '');
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '');
-  const [sortBy, setSortBy] = useState('newest');
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [priceRange, setPriceRange] = useState({ min: '', max: '' });
-
-  useEffect(() => {
-    fetch('/api/categories').then(r => r.json()).then(setCategories).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    setLoading(true);
-    const params = new URLSearchParams();
-    if (search) params.set('search', search);
-    if (selectedCategory) params.set('category', selectedCategory);
-    params.set('page', String(page));
-    params.set('limit', '12');
-
-    fetch(`/api/products?${params}`)
-      .then(r => r.json())
-      .then(data => {
-        let prods = data.products || [];
-        // Client-side sort
-        if (sortBy === 'price-asc') prods = [...prods].sort((a, b) => a.price - b.price);
-        if (sortBy === 'price-desc') prods = [...prods].sort((a, b) => b.price - a.price);
-        if (sortBy === 'newest') prods = [...prods].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-        // Price filter
-        if (priceRange.min) prods = prods.filter((p: any) => p.price >= Number(priceRange.min) * 1000);
-        if (priceRange.max) prods = prods.filter((p: any) => p.price <= Number(priceRange.max) * 1000);
-        setProducts(prods);
-        setTotal(data.total || 0);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, [search, selectedCategory, page, sortBy]);
-
-  const parentCategories = categories.filter(c => !c.parentId);
-  const totalPages = Math.ceil(total / 12);
-
-  return (
-    <>
-      <Header />
-      <main className="min-h-screen bg-gray-50">
-        {/* Page Header */}
-        <div className="bg-white border-b border-gray-100 py-6 px-4">
-          <div className="max-w-7xl mx-auto">
-            <h1 className="text-2xl font-bold text-navy-800 mb-1">محصولات</h1>
-            <p className="text-gray-500 text-sm">
-              {total} محصول یافت شد
-              {selectedCategory && categories.find(c => c.slug === selectedCategory) &&
-                ` در دسته "${categories.find(c => c.slug === selectedCategory)?.name}"`}
-            </p>
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          {/* Search & Filter Bar */}
-          <div className="bg-white rounded-2xl shadow-card p-4 mb-6 flex flex-wrap gap-3 items-center">
-            {/* Search */}
-            <div className="flex-1 min-w-48 relative">
-              <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                placeholder="جستجو در محصولات..."
-                value={search}
-                onChange={e => { setSearch(e.target.value); setPage(1); }}
-                className="w-full border border-gray-200 rounded-xl pr-9 pl-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
-              />
-            </div>
-
-            {/* Category select */}
-            <div className="relative">
-              <select
-                value={selectedCategory}
-                onChange={e => { setSelectedCategory(e.target.value); setPage(1); }}
-                className="appearance-none border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 pl-8 bg-white"
-              >
-                <option value="">همه دسته‌بندی‌ها</option>
-                {parentCategories.map(cat => (
-                  <option key={cat.id} value={cat.slug}>{cat.name}</option>
-                ))}
-              </select>
-              <ChevronDown size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            </div>
-
-            {/* Sort */}
-            <div className="relative">
-              <select
-                value={sortBy}
-                onChange={e => setSortBy(e.target.value)}
-                className="appearance-none border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 pl-8 bg-white"
-              >
-                <option value="newest">جدیدترین</option>
-                <option value="price-asc">ارزان‌ترین</option>
-                <option value="price-desc">گران‌ترین</option>
-              </select>
-              <ChevronDown size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            </div>
-
-            <button
-              onClick={() => setFilterOpen(!filterOpen)}
-              className="flex items-center gap-2 border border-gray-200 rounded-xl px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors"
-            >
-              <Filter size={14} />
-              فیلتر قیمت
-            </button>
-
-            {(search || selectedCategory) && (
-              <button
-                onClick={() => { setSearch(''); setSelectedCategory(''); setPage(1); }}
-                className="flex items-center gap-1 text-sm text-red-500 hover:text-red-700"
-              >
-                <X size={14} />
-                پاک کردن فیلترها
-              </button>
-            )}
-          </div>
-
-          {/* Price filter */}
-          {filterOpen && (
-            <div className="bg-white rounded-2xl shadow-card p-4 mb-6 flex items-center gap-4 animate-fade-in">
-              <span className="text-sm text-gray-600">بازه قیمت (هزار تومان):</span>
-              <input
-                type="number"
-                placeholder="از"
-                value={priceRange.min}
-                onChange={e => setPriceRange(p => ({ ...p, min: e.target.value }))}
-                className="w-28 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
-              />
-              <span className="text-gray-400">تا</span>
-              <input
-                type="number"
-                placeholder="تا"
-                value={priceRange.max}
-                onChange={e => setPriceRange(p => ({ ...p, max: e.target.value }))}
-                className="w-28 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
-              />
-              <button
-                onClick={() => { setLoading(true); setTimeout(() => setLoading(false), 100); }}
-                className="bg-navy-700 text-white px-4 py-2 rounded-xl text-sm hover:bg-navy-800 transition-colors"
-              >
-                اعمال
-              </button>
-            </div>
-          )}
-
-          {/* Product grid */}
-          {loading ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {[...Array(8)].map((_, i) => (
-                <div key={i} className="bg-white rounded-2xl h-72 animate-pulse" />
-              ))}
-            </div>
-          ) : products.length === 0 ? (
-            <div className="text-center py-20">
-              <div className="text-6xl mb-4">🔍</div>
-              <h3 className="text-xl font-bold text-gray-700 mb-2">محصولی یافت نشد</h3>
-              <p className="text-gray-500">فیلترها را تغییر دهید یا عبارت دیگری جستجو کنید</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
-              {products.map((product: any) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-          )}
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex justify-center gap-2 mt-10">
-              {[...Array(totalPages)].map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setPage(i + 1)}
-                  className={`w-10 h-10 rounded-xl text-sm font-medium transition-colors ${
-                    page === i + 1
-                      ? 'bg-navy-700 text-white shadow-navy'
-                      : 'bg-white text-gray-600 hover:bg-navy-50 border border-gray-200'
-                  }`}
-                >
-                  {i + 1}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </main>
-      <Footer />
-      <ChatWidget />
-    </>
-  );
-}
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Search, ShoppingCart, ArrowRight, SlidersHorizontal, Package, ArrowUpLeft } from 'lucide-react';
+import { products, categories, money } from '@/lib/catalog';
 
 export default function ProductsPage() {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('all');
+  const [sort, setSort] = useState('featured');
+  const [added, setAdded] = useState('');
+
+  const visibleProducts = useMemo(() => {
+    let list = products.filter((p) =>
+      (category === 'all' || p.category === category) &&
+      (p.name + ' ' + p.description + ' ' + p.sku).toLowerCase().includes(query.trim().toLowerCase())
+    );
+    if (sort === 'low') list = [...list].sort((a, b) => (a.price || Infinity) - (b.price || Infinity));
+    if (sort === 'high') list = [...list].sort((a, b) => b.price - a.price);
+    return list;
+  }, [query, category, sort]);
+
+  function addToCart(product: (typeof products)[number]) {
+    try {
+      const current = JSON.parse(localStorage.getItem('shaya-cart') || '[]');
+      const found = current.find((item: any) => item.id === product.id);
+      if (found) found.quantity += 1;
+      else current.push({ id: product.id, name: product.name, price: product.price, quantity: 1, unit: product.unit });
+      localStorage.setItem('shaya-cart', JSON.stringify(current));
+      setAdded(product.id);
+      window.setTimeout(() => setAdded(''), 1600);
+    } catch {
+      setAdded('');
+    }
+  }
+
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin w-8 h-8 border-4 border-navy-700 border-t-transparent rounded-full" /></div>}>
-      <ProductsContent />
-    </Suspense>
+    <main dir="rtl" className="min-h-screen bg-[#080d18] text-[#edf3fa]">
+      <header className="border-b border-white/10 bg-[#0b1422]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
+          <Link href="/" className="flex items-center gap-3">
+            <span className="grid h-11 w-11 place-items-center rounded-xl border border-sky-400/30 bg-sky-400/10 text-2xl font-black">ش<span className="text-orange-400">.</span></span>
+            <span><b className="block text-base">شایا چاپگر</b><small className="text-xs text-slate-400">تجهیزات اداری و راهکارهای چاپ</small></span>
+          </Link>
+          <nav className="flex items-center gap-3 text-sm text-slate-300">
+            <Link href="/" className="hover:text-sky-300">صفحه اصلی</Link>
+            <Link href="/shop/cart" className="flex items-center gap-2 rounded-lg bg-orange-400 px-4 py-2 font-bold text-slate-950"><ShoppingCart size={16}/> سبد خرید</Link>
+          </nav>
+        </div>
+      </header>
+
+      <section className="border-b border-white/10 bg-[radial-gradient(ellipse_at_80%_0%,rgba(53,169,232,.17),transparent_55%)]">
+        <div className="mx-auto max-w-7xl px-5 py-12 md:py-16">
+          <div className="mb-4 text-xs font-bold tracking-[.2em] text-sky-400">SHAYA / PRODUCT CATALOG</div>
+          <h1 className="text-3xl font-black md:text-5xl">فروشگاه محصولات</h1>
+          <p className="mt-4 max-w-2xl text-sm leading-8 text-slate-400">محصولات و ملزومات اداری شایا چاپگر؛ از کاغذ و مواد مصرفی تا تجهیزات چاپ و فروشگاهی.</p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <label className="flex flex-1 items-center gap-3 rounded-xl border border-white/10 bg-white/[.04] px-4 py-3">
+              <Search size={18} className="text-sky-400"/>
+              <input value={query} onChange={e => setQuery(e.target.value)} placeholder="نام محصول یا کد کالا را جستجو کنید..." className="w-full bg-transparent text-sm outline-none placeholder:text-slate-500"/>
+            </label>
+            <label className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.04] px-4 py-3 text-sm text-slate-300">
+              <SlidersHorizontal size={16} className="text-orange-400"/>
+              <select value={sort} onChange={e => setSort(e.target.value)} className="bg-transparent outline-none">
+                <option value="featured" className="bg-[#101a2a]">پیشنهادی</option>
+                <option value="low" className="bg-[#101a2a]">ارزان‌ترین</option>
+                <option value="high" className="bg-[#101a2a]">گران‌ترین</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-5 py-10">
+        <div className="mb-7 flex flex-wrap gap-2">
+          {categories.map(item => (
+            <button key={item.id} onClick={() => setCategory(item.id)} className={`rounded-full border px-4 py-2 text-xs transition ${category === item.id ? 'border-sky-400 bg-sky-400/15 text-sky-300' : 'border-white/10 bg-white/[.03] text-slate-400 hover:border-white/30'}`}>
+              {item.name}
+            </button>
+          ))}
+        </div>
+
+        <div className="mb-5 flex items-center justify-between">
+          <p className="text-sm text-slate-400">{visibleProducts.length} محصول</p>
+          <Link href="/forms/consultation" className="flex items-center gap-2 text-xs text-orange-400 hover:text-orange-300">استعلام و مشاوره خرید <ArrowUpLeft size={15}/></Link>
+        </div>
+
+        {visibleProducts.length ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {visibleProducts.map(product => (
+              <article key={product.id} className="group flex flex-col rounded-2xl border border-white/10 bg-gradient-to-br from-[#142238] to-[#0d1726] p-5 transition hover:-translate-y-1 hover:border-sky-400/40">
+                <div className="mb-5 flex h-36 items-center justify-center rounded-xl border border-white/5 bg-[#091321]">
+                  <Package size={48} strokeWidth={1.2} className="text-sky-400/70 transition group-hover:scale-110 group-hover:text-sky-300"/>
+                </div>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="rounded-md bg-sky-400/10 px-2 py-1 text-[10px] text-sky-300">{categories.find(c => c.id === product.category)?.name || 'محصول'}</span>
+                  {product.badge && <span className="text-[10px] text-orange-300">{product.badge}</span>}
+                </div>
+                <h2 className="text-sm font-bold leading-7">{product.name}</h2>
+                <p className="mt-2 min-h-12 text-xs leading-6 text-slate-400">{product.description}</p>
+                <div className="mt-4 flex items-end justify-between gap-2 border-t border-white/10 pt-4">
+                  <div><small className="block text-[10px] text-slate-500">{product.unit}</small><b className="mt-1 block text-sm text-orange-300">{money(product.price)}</b></div>
+                  <button onClick={() => addToCart(product)} className="rounded-lg bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-300 transition hover:bg-sky-500 hover:text-slate-950">{added === product.id ? 'اضافه شد ✓' : 'افزودن به سبد'}</button>
+                </div>
+                <small className="mt-3 text-[10px] text-slate-600">کد کالا: {product.sku}</small>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-white/10 bg-white/[.03] py-20 text-center">
+            <Search className="mx-auto mb-4 text-slate-500" size={34}/>
+            <h2 className="font-bold">محصولی پیدا نشد</h2>
+            <p className="mt-2 text-sm text-slate-500">عبارت جستجو یا دسته‌بندی را تغییر دهید.</p>
+            <button onClick={() => {setQuery('');setCategory('all');}} className="mt-5 text-sm text-sky-400">پاک کردن فیلترها</button>
+          </div>
+        )}
+      </section>
+
+      <footer className="border-t border-white/10 bg-[#070c15]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-7 text-xs text-slate-500">
+          <span>© شایا چاپگر آریا</span>
+          <Link href="/" className="flex items-center gap-2 hover:text-sky-300"><ArrowRight size={14}/> بازگشت به صفحه اصلی</Link>
+        </div>
+      </footer>
+    </main>
   );
 }
