@@ -1,5 +1,4 @@
 import { PrismaClient } from '@prisma/client';
-import bcrypt from 'bcryptjs';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const prisma = new (PrismaClient as any)();
@@ -7,14 +6,7 @@ const prisma = new (PrismaClient as any)();
 async function main() {
   console.log('🌱 شروع seed پایگاه داده...');
 
-  // ──────── Admin ────────
-  const pw = await bcrypt.hash('admin1234', 10);
-  await prisma.user.upsert({
-    where: { email: 'admin@shaya.ir' },
-    update: {},
-    create: { email: 'admin@shaya.ir', name: 'مدیر سیستم', password: pw, role: 'admin', phone: '09123456789' },
-  });
-  console.log('✅ ادمین: admin@shaya.ir / admin1234');
+  // Admin accounts are created through Supabase Auth, never seeded with a default password.
 
   // ──────── Categories ────────
   const printer     = await prisma.category.upsert({ where:{slug:'printer'},     update:{}, create:{name:'پرینتر',      slug:'printer',      sortOrder:1} });
