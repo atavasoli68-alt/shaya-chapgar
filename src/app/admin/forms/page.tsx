@@ -20,7 +20,9 @@ export default function AdminForms() {
     setLoading(false);
   };
 
-  const markRead = (id: string) => {
+  const markRead = async (id: string) => {
+    const res = await fetch('/api/forms', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status: 'read' }) });
+    if (!res.ok) return;
     setSubmissions(prev => prev.map(s => s.id === id ? { ...s, status: 'read' } : s));
     if (viewItem?.id === id) setViewItem((s: any) => ({ ...s, status: 'read' }));
   };
